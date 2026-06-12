@@ -1,0 +1,60 @@
+spring:
+  application:
+    name: credit-management-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/credits}
+    username: ${SPRING_DATASOURCE_USERNAME:credits}
+    password: ${SPRING_DATASOURCE_PASSWORD:credits}
+    hikari:
+      # Sized for a high-concurrency workload; tune against the DB's max_connections and instance count.
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:30}
+      minimum-idle: ${DB_POOL_MIN_IDLE:10}
+      connection-timeout: 5000
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+# Application-specific settings (bound to CreditProperties / used by the scheduler).
+credit:
+  notification:
+    # Transactions with amount >= this value trigger an external notification.
+    significant-amount-threshold: ${SIGNIFICANT_AMOUNT_THRESHOLD:10000}
+  reconciliation:
+    # A transaction must be pending at least this long before it is reconciled.
+    pending-for-seconds: ${RECONCILIATION_PENDING_FOR_SECONDS:30}
+    batch-size: ${RECONCILIATION_BATCH_SIZE:200}
+    # Scheduler cadence (consumed by ReconciliationScheduler via SpEL).
+    fixed-delay-ms: ${RECONCILIATION_FIXED_DELAY_MS:60000}
+    initial-delay-ms: ${RECONCILIATION_INITIAL_DELAY_MS:30000}

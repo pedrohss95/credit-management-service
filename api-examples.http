@@ -1,0 +1,49 @@
+### Partner Credit Management API — sample requests
+### Use with the VS Code "REST Client" extension or the IntelliJ HTTP client.
+
+@host = http://localhost:8080
+
+### Register a partner
+# @name createPartner
+POST {{host}}/api/v1/partners
+Content-Type: application/json
+
+{ "name": "Acme Distribution Ltd" }
+
+### Use the created partner id, or a seeded one:
+@partnerId = 11111111-1111-1111-1111-111111111111
+
+### Check the balance
+GET {{host}}/api/v1/partners/{{partnerId}}/balance
+
+### Add credits (Idempotency-Key makes the call safe to retry)
+# @name addCredit
+POST {{host}}/api/v1/partners/{{partnerId}}/credits
+Content-Type: application/json
+Idempotency-Key: credit-0001
+
+{ "amount": 5000.00, "reason": "Monthly top-up" }
+
+### Retrying with the SAME key returns the same transaction (no double credit)
+POST {{host}}/api/v1/partners/{{partnerId}}/credits
+Content-Type: application/json
+Idempotency-Key: credit-0001
+
+{ "amount": 5000.00, "reason": "Monthly top-up" }
+
+### Consume credits (validates balance)
+POST {{host}}/api/v1/partners/{{partnerId}}/debits
+Content-Type: application/json
+Idempotency-Key: debit-0001
+
+{ "amount": 1200.00, "reason": "Sales report #4821" }
+
+### Transaction history (optionally filter by status: PENDING | COMPLETED | FAILED)
+GET {{host}}/api/v1/partners/{{partnerId}}/transactions?page=0&size=20
+
+### Get a single transaction (e.g. to poll a pending one)
+@transactionId = {{addCredit.response.body.id}}
+GET {{host}}/api/v1/transactions/{{transactionId}}
+
+### Trigger pending-transaction reconciliation on demand
+POST {{host}}/api/v1/admin/reconciliation/run
